@@ -2,36 +2,26 @@
 
 固定上游源码 Commit：`d55e0b301857fac8f44dfac7db367a4d32c02b81`。不得混入后续 main 的实现。
 
-## A. Upload Mirror × CUDA Graph Replay（当前执行任务）
+## A. Upload Mirror × CUDA Graph Replay（进行中）
 
-研究链路：
-`UploadRegion → NativeGraphFamilyActive → QueuedRun → Graph Replay → CUDA memcpy Node → cuGraphLaunch → DirectSubmission → Completion → Buffer release`
+已初步确认两条不同路径：
+- `NativeGraphFamilySlot::upload()`：Host 写入后调用 `submit_upload_mirror()`，通过 Compute Stream 异步 H2D copy；不是该次 Graph 内 memcpy Node。
+- 每个 owned-input Graph Run：record 时插入前置 H2D memcpy Node；Replay 绑定变化时调用 `cuGraphExecMemcpyNodeSetParams` 更新 Node 参数。
+
+本任务尚未完成。继续追踪 `NativeGraphSlot::attach()` → `ReadyNativeGraphRun` → `QueuedRun` → `BindingLease` → `DirectSubmission` → Completion → UploadRegion release 的所有权转移，并闭合异常/销毁路径。
 
 必须回答：
-1. Upload Mirror 在哪里、由谁创建并进入 Native Graph？
-2. CUDA memcpy Node 在哪里创建？使用何种 CUDA Driver API？
-3. Host/Device 地址如何绑定？Replay 是否更新 Node 参数？
-4. Host Buffer、Device Mirror 分别由哪些对象持有？地址在多次 Replay 间是否稳定？
-5. Upload Region 如何复用？复用前检查哪些状态？
-6. Completion 后哪些对象释放，释放顺序是什么？
-7. GraphExec 销毁与 Upload Buffer 释放之间是否存在额外保活关系？
+1. Upload Region Host/Device 两侧 Arc 在哪个时点进入 Completion-owned BindingLease？
+2. GraphExec 仅存活但没有在途 Submission 时，Graph memcpy Node 的指针如何保证仍然有效？
+3. DirectGraph / GraphExecOwner / DirectSubmission 与 UploadRegion 的 Drop 顺序？
+4. 独立 `submit_upload_mirror()` 的失败、Unfenced 与重试行为？
+5. CUDA Graph 参数更新与 Graph idle / completion 之间的精确关系？
 
-优先检查：
-- `inference/seismic/runtime/src/native/graph.rs`
-- `inference/seismic/runtime/src/native/mod.rs`
-- `inference/seismic/runtime/src/native/graph_replays.rs`
-- `inference/seismic/runtime/src/native/cuda.rs`
-- `inference/seismic/backends/cuda/src/direct.rs`
-- `inference/seismic/backends/cuda/src/driver.rs`
-- `inference/seismic/backends/cuda/src/executor.rs`
-
-交付：行级源码证据表、完整调用链、Host/Device Buffer 所有权图、跨 Replay 生命周期时序图、未决问题。
+源码专题：`02-源码逆向/UploadMirror-CUDA-Graph-Replay.md`。
 
 ## B. 部分提交失败与 Quarantine
 
-追踪 `resolve_encoded_lease()`、`submit_after_transfers_inner()`、`IssuedWork`、`BindingLease::quarantine()`、`commit()`、`commit_no_sync()` 与 Unfenced。
-
-分别覆盖提交前失败、部分工作已提交后失败、无法建立可靠 Completion、普通提交与 Host-Gated 提交。确认 Fence 发布、Allocation Completion 登记、Lease 转移和 Quarantine 回收路径。
+追踪 `resolve_encoded_lease()`、`submit_after_transfers_inner()`、`IssuedWork`、`BindingLease::quarantine()`、`commit()`、`commit_no_sync()` 与 Unfenced。覆盖提交前失败、部分工作已提交后失败、无法建立可靠 Completion、普通提交与 Host-Gated 提交。
 
 ## C. Graph / GraphExec / Event 完整销毁链
 
