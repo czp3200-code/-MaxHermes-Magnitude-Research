@@ -82,9 +82,9 @@ GLSL Source
 
 `device.rs` 中已识别 `queue_submit2()` 与 Timeline Semaphore 相关机制。后续应将它们与 Direct Execution、Command Buffer、Pipeline Barrier、资源访问许可和完成跟踪联系起来，不能只凭 queue submit 调用就断言 GPU 已完成工作。
 
-## 7. 对用户硬件环境的边界
+## 7. 硬件环境边界
 
-本研究的 Windows AMD 目标环境是 Radeon RX 7900 XTX。该设备的实际可用能力取决于本机 Vulkan Loader、AMD 驱动版本、设备扩展支持及 Magnitude 编译配置。源码中的 AMD 分支只能说明项目包含相应适配逻辑，不能替代本机能力查询或运行测试。
+本文保留对 Windows AMD Vulkan 路径的源码分析，但当前 MaxHermes 研究硬件已更新为 NVIDIA GeForce RTX 3090 Ti（24GB VRAM）与 32GB RAM。此前提及的 Radeon RX 7900 XTX 仅属于历史研究背景，不是当前硬件实验目标。当前设备的实际可用能力仍取决于本机 NVIDIA 驱动、CUDA/Vulkan Runtime、Loader、设备扩展和 Magnitude 编译配置。源码中的 AMD 分支只能说明项目包含相应适配逻辑，不能替代本机能力查询或运行测试。
 
 必须明确区分：
 
