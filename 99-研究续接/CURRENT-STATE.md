@@ -21,6 +21,15 @@
 6. Seismic ResourceAllocator / import_workspace / ImportWorkspaceLease。
 7. ResidencyStore / Weight Import / Bank 两阶段加载。
 8. Vulkan Kernel / SPIR-V / Pipeline Cache / AMD 驱动兼容路径。
+9. Upload Mirror × CUDA Graph Replay：第一轮源码追踪（进行中）。
+
+## Upload Mirror 第一轮新增确认
+- UploadRegion 由 pinned Host Allocation 与可选的独立 Device Allocation 组成；Kernel 在 mirror 存在时绑定 Device Allocation。
+- `NativeGraphFamilySlot::upload()` 是一条单独的共享上传路径：写 Host 后调用 `submit_upload_mirror()`，经 Compute Stream 异步 H2D copy 并登记两侧 Allocation 的 Device Use。
+- owned-input Graph Run 则在 CUDA Graph 记录阶段插入前置 memcpy Node；Replay 绑定变化时通过 `cuGraphExecMemcpyNodeSetParams` 更新其 Host/Device 地址与长度。
+- Upload Region 复用同时检查 Arc holder 和 Host/Device 两侧 Device Use；必要时 retire 未完成使用。
+- 禁用 Graph memcpy Node 时先恢复永久有效的 4-byte placeholder，再禁用，避免残留悬空端点。
+- 源码内存在 `graph_upload_mirror_copies_mutated_host_bytes_on_every_replay` 测试用例；本轮未执行该测试，不视为实测通过。
 
 ## 当前关键判断
 - queue 不等于 GPU 已开始执行。
@@ -38,7 +47,7 @@
 - 没有 RTX 3090 Ti 实测数据。
 
 ## 当前未完成
-- Upload Mirror 到 CUDA Graph memcpy Node 的绑定、参数更新、重放、地址稳定性和保活链。
+- Upload Mirror Host/Device Allocation 从 Ready/Queued Run 到 BindingLease/DirectSubmission 的完整所有权转移、GraphExec 在无在途 Submission 时的地址有效性、Drop 顺序和独立异步上传失败路径。
 - 部分提交失败时 Fence 发布、Allocation 登记与 Quarantine 的精确行为及回收路径。
 - GraphExec / Graph / Event 的完整销毁和 Pool 淘汰链。
 - Seismic ResourceAllocator 的 Arena / DeviceLedgers / Charges / Claim 逐项映射与失败回滚。
@@ -47,4 +56,4 @@
 - RTX 3090 Ti 上的真实内存与生命周期实验。
 
 ## 下一轮入口
-优先执行 Upload Mirror × CUDA Graph Replay。任务清单与交付标准见 `99-研究续接/NEXT-TASKS.md` 和 `99-研究续接/阶段审计与下一轮计划.md`。
+继续完成 Upload Mirror × CUDA Graph Replay 的所有权/Completion/释放闭环。专题文档：`02-源码逆向/UploadMirror-CUDA-Graph-Replay.md`；任务清单见 `99-研究续接/NEXT-TASKS.md`。
