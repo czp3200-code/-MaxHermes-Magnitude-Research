@@ -23,6 +23,7 @@
 - `02-源码逆向/Seismic-ResourceAllocator与Arena.md`
 - `02-源码逆向/ResidencyStore与WeightImport.md`
 - `02-源码逆向/Vulkan-Kernel与Pipeline.md`
+- `02-源码逆向/UploadMirror-CUDA-Graph-Replay.md`
 
 ### 99-研究续接
 - `99-研究续接/CURRENT-STATE.md`
