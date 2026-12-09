@@ -6,15 +6,31 @@
 
 - 上游仓库：https://github.com/magnitudedev/magnitude
 - 固定源码 Commit：`d55e0b301857fac8f44dfac7db367a4d32c02b81`
-- 硬件参考：NVIDIA GeForce RTX 3090 Ti（24GB VRAM）、32GB 系统内存。
+- 当前 MaxHermes 研究硬件：NVIDIA GeForce RTX 3090 Ti（24GB VRAM）、32GB 系统内存。
 - 证据原则：区分源码事实、合理推导、待验证假设和实测结果；未实际运行不声称实测。
 
 ## 研究目录
 
-- `00-项目总览/`：研究目标、范围和证据标准
-- `02-源码逆向/`：内存分配、HostMapped、Graph、Submission 与 Completion
-- `99-研究续接/`：当前进度、已知结论和下一步任务
+### 00-项目总览
+- `00-项目总览/研究目标与范围.md`
+- `00-项目总览/研究方法与证据标准.md`
+
+### 02-源码逆向
+- `02-源码逆向/ResourceAllocator与Blocks.md`
+- `02-源码逆向/HostMapped与UploadMirror.md`
+- `02-源码逆向/NativeGraphPool与Submission-Completion.md`
+- `02-源码逆向/Magnitude模型加载与ExecutionDomain.md`
+- `02-源码逆向/Seismic-ResourceAllocator与Arena.md`
+- `02-源码逆向/ResidencyStore与WeightImport.md`
+- `02-源码逆向/Vulkan-Kernel与Pipeline.md`
+
+### 99-研究续接
+- `99-研究续接/CURRENT-STATE.md`
+- `99-研究续接/NEXT-TASKS.md`
+- `99-研究续接/阶段审计与下一轮计划.md`
 
 ## 当前状态
 
-优先研究 Upload Mirror 与 CUDA Graph Replay 的绑定和生命周期，随后追踪异常提交隔离、Graph 销毁链，最后制定 RTX 3090 Ti 实测方案。详见 `99-研究续接/CURRENT-STATE.md` 与 `99-研究续接/NEXT-TASKS.md`。
+主要架构域已建立阶段性研究档案，但 Upload Mirror Replay、异常提交隔离、Graph 销毁、资源账本映射、Residency/Bank 运行期行为和 Pipeline 交接仍未闭环。当前没有 RTX 3090 Ti 实测结果。
+
+下一轮从 **Upload Mirror 与 CUDA Graph Replay** 开始。每项核心结论必须补齐固定 Commit 下的源码行号、调用链和生命周期证据。详见 `99-研究续接/CURRENT-STATE.md`、`NEXT-TASKS.md` 与 `阶段审计与下一轮计划.md`。
